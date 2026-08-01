@@ -7,8 +7,6 @@ import com.eazybytes.jobportal.dto.JobDto;
 import com.eazybytes.jobportal.entity.Company;
 import com.eazybytes.jobportal.entity.Job;
 import com.eazybytes.jobportal.repository.CompanyRepository;
-import com.eazybytes.jobportal.company.service.ICompanyService;
-import com.eazybytes.jobportal.util.ApplicationUtility;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.BeanUtils;
@@ -18,6 +16,7 @@ import org.springframework.transaction.annotation.Transactional;
 import java.util.List;
 import java.util.stream.Collectors;
 
+@Slf4j
 @Service
 @RequiredArgsConstructor
 @Transactional(readOnly = true)
@@ -27,14 +26,19 @@ public class CompanyServiceImpl implements ICompanyService {
 
     @Override
     public List<CompanyDto> getAllCompanies() {
-        List<Company> companyList =companyRepository.fetchCompaniesWithJobsByStatus(ApplicationConstants.ACTIVE_STATUS);
-        return companyList.stream().map(this::transformCompanyToDto).collect(Collectors.toList());
+        // Updated to use the correct repository method name
+        List<Company> companyList = companyRepository.findAllWithJobsByStatus(ApplicationConstants.ACTIVE_STATUS);
+        return companyList.stream()
+                .map(this::transformCompanyToDto)
+                .collect(Collectors.toList());
     }
 
     @Override
     public List<CompanyDto> getAllCompaniesForAdmin() {
-        List<Company> companyList =companyRepository.findAll();
-        return companyList.stream().map(this::transformCompanyToDtoForAdmin).collect(Collectors.toList());
+        List<Company> companyList = companyRepository.findAll();
+        return companyList.stream()
+                .map(this::transformCompanyToDtoForAdmin)
+                .collect(Collectors.toList());
     }
 
     @Transactional
@@ -46,13 +50,19 @@ public class CompanyServiceImpl implements ICompanyService {
     @Transactional
     @Override
     public boolean updateCompanyDetails(Long id, CompanyDto companyDto) {
-        int updatedRecords = companyRepository.updateCompanyDetails(
-                id,companyDto.name(),companyDto.logo(),
-                companyDto.industry(),companyDto.size(),companyDto.rating(),
-                companyDto.locations(),companyDto.founded(),companyDto.description(),
-                companyDto.employees(),companyDto.website()
-        );
-        return updatedRecords > 0;
+        return companyRepository.findById(id).map(company -> {
+            company.setName(companyDto.name());
+            company.setLogo(companyDto.logo());
+            company.setIndustry(companyDto.industry());
+            company.setSize(companyDto.size());
+            company.setRating(companyDto.rating());
+            company.setLocations(companyDto.locations());
+            company.setFounded(companyDto.founded());
+            company.setDescription(companyDto.description());
+            company.setEmployees(companyDto.employees());
+            company.setWebsite(companyDto.website());
+            return true; // Auto-commits changes at transaction end
+        }).orElse(false);
     }
 
     @Transactional
@@ -67,10 +77,13 @@ public class CompanyServiceImpl implements ICompanyService {
         List<JobDto> jobDtos = company.getJobs().stream()
                 .map(this::transformJobToDto)
                 .collect(Collectors.toList());
-        return new CompanyDto(company.getId(), company.getName(), company.getLogo(),
+
+        return new CompanyDto(
+                company.getId(), company.getName(), company.getLogo(),
                 company.getIndustry(), company.getSize(), company.getRating(),
                 company.getLocations(), company.getFounded(), company.getDescription(),
-                company.getEmployees(), company.getWebsite(), company.getCreatedAt(),jobDtos);
+                company.getEmployees(), company.getWebsite(), company.getCreatedAt(), jobDtos
+        );
     }
 
     private JobDto transformJobToDto(Job job) {
@@ -109,10 +122,11 @@ public class CompanyServiceImpl implements ICompanyService {
     }
 
     private CompanyDto transformCompanyToDtoForAdmin(Company company) {
-        return new CompanyDto(company.getId(), company.getName(), company.getLogo(),
+        return new CompanyDto(
+                company.getId(), company.getName(), company.getLogo(),
                 company.getIndustry(), company.getSize(), company.getRating(),
                 company.getLocations(), company.getFounded(), company.getDescription(),
-                company.getEmployees(), company.getWebsite(), company.getCreatedAt(),null);
+                company.getEmployees(), company.getWebsite(), company.getCreatedAt(), null
+        );
     }
-
 }

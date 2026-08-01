@@ -17,6 +17,7 @@ import java.time.Instant;
 @Entity
 @Table(name = "jobs")
 public class Job extends BaseEntity {
+
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -78,18 +79,17 @@ public class Job extends BaseEntity {
     @Column(name = "salary_period", nullable = false, length = 20)
     private String salaryPeriod;
 
+    // --- FIX: Replaced bare @Lob with explicit columnDefinition = "TEXT" ---
     @NotNull
-    @Lob
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
     private String description;
 
-    @Lob
-    @Column(name = "requirements")
+    @Column(name = "requirements", columnDefinition = "TEXT")
     private String requirements;
 
-    @Lob
-    @Column(name = "benefits")
+    @Column(name = "benefits", columnDefinition = "TEXT")
     private String benefits;
+    // ----------------------------------------------------------------------
 
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")
