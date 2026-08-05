@@ -1,6 +1,7 @@
 package com.eazybytes.jobportal.repository;
 
 import com.eazybytes.jobportal.entity.Company;
+import org.springframework.cache.annotation.CacheEvict;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Modifying;
 import org.springframework.data.jpa.repository.Query;
@@ -20,6 +21,12 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
    // 2. Maps to @NamedQuery("Company.fetchCompaniesWithJobsByStatus") in Company entity
    List<Company> fetchCompaniesWithJobsByStatus(@Param("status") String status);
 
+   @CacheEvict(value = "companies", allEntries = true)
+   void deleteById(Long id);
+
+   @CacheEvict(value = "companies", allEntries = true)
+   Company save(Company entity);
+
    // 3. Native SQL query
    @Query(value = "SELECT DISTINCT c.* FROM COMPANIES c JOIN JOBS j ON c.ID = j.COMPANY_ID WHERE j.STATUS = ?1",
            nativeQuery = true)
@@ -28,7 +35,9 @@ public interface CompanyRepository extends JpaRepository<Company, Long> {
    // 4. Maps to @NamedNativeQuery("Company.fetchCompaniesWithJobsByStatusNative") in Company entity
    List<Company> fetchCompaniesWithJobsByStatusNative(String status);
 
+
    // 5. Fixed UPDATE query with missing @Query annotation
+   @CacheEvict(value = "companies", allEntries = true)
    @Modifying(clearAutomatically = true, flushAutomatically = true)
    @Query("UPDATE Company c SET c.name = :name, c.logo = :logo, c.industry = :industry, " +
            "c.size = :size, c.rating = :rating, c.locations = :locations, " +
