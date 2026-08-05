@@ -190,6 +190,4 @@ public class UserServiceImpl implements IUserService {
         }
         return mapToProfileDto(user.getProfile(), true);
     }
-
-
 }
