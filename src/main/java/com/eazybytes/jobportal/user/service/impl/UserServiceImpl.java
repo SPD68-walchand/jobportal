@@ -1,9 +1,7 @@
 package com.eazybytes.jobportal.user.service.impl;
 
 import com.eazybytes.jobportal.constants.ApplicationConstants;
-import com.eazybytes.jobportal.dto.JobDto;
-import com.eazybytes.jobportal.dto.ProfileDto;
-import com.eazybytes.jobportal.dto.UserDto;
+import com.eazybytes.jobportal.dto.*;
 import com.eazybytes.jobportal.entity.*;
 import com.eazybytes.jobportal.repository.*;
 import com.eazybytes.jobportal.user.service.IUserService;
@@ -17,6 +15,7 @@ import org.springframework.web.multipart.MultipartFile;
 import tools.jackson.databind.ObjectMapper;
 
 import java.io.IOException;
+import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
 import java.util.stream.Collectors;
@@ -31,6 +30,7 @@ public class UserServiceImpl implements IUserService {
     private final CompanyRepository companyRepository;
     private final ProfileRepository profileRepository;
     private final JobRepository jobRepository;
+    private final JobApplicationRepository jobApplicationRepository;
 
     @Override
     public Optional<UserDto> searchUserByEmail(String email) {
@@ -143,6 +143,44 @@ public class UserServiceImpl implements IUserService {
         return dto;
     }
 
+    private JobApplicationDto mapToJobApplicationDto(JobApplication application) {
+        // Map profile if exists
+        ProfileDto profileDto = null;
+        Profile profile = application.getUser().getProfile();
+        if (profile != null) {
+            profileDto = new ProfileDto(
+                    profile.getId(),
+                    profile.getUser().getId(),
+                    profile.getJobTitle(),
+                    profile.getLocation(),
+                    profile.getExperienceLevel(),
+                    profile.getProfessionalBio(),
+                    profile.getPortfolioWebsite(),
+                    profile.getProfilePicture(),
+                    profile.getProfilePictureName(),
+                    profile.getProfilePictureType(),
+                    profile.getResume(),
+                    profile.getResumeName(),
+                    profile.getResumeType(),
+                    profile.getCreatedAt(),
+                    profile.getUpdatedAt()
+            );
+        }
+        return new JobApplicationDto(
+                application.getId(),
+                application.getUser().getId(),
+                application.getUser().getName(),
+                application.getUser().getEmail(),
+                application.getUser().getMobileNumber(),
+                profileDto,
+                ApplicationUtility.transformJobToDto(application.getJob()),
+                application.getAppliedAt(),
+                application.getStatus(),
+                application.getCoverLetter(),
+                application.getNotes()
+        );
+    }
+
     @Transactional
     @Override
     public ProfileDto createOrUpdateProfile(String userEmail, String profileJson,
@@ -223,6 +261,54 @@ public class UserServiceImpl implements IUserService {
                 .orElseThrow(() -> new RuntimeException("User not found with email: " + userEmail));
         return user.getSavedJobs().stream().map(job -> ApplicationUtility.transformJobToDto(job))
                 .collect(Collectors.toList());
+    }
+
+    @Transactional
+    @Override
+    public JobApplicationDto applyForJob(String userEmail, ApplyJobRequestDto applyJobRequestDto) {
+        // Validate if user exists
+        JobPortalUser user = userRepository.findJobPortalUserByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + userEmail));
+        Long jobId = applyJobRequestDto.jobId();
+        if (jobApplicationRepository.existsByUserIdAndJobId(user.getId(), jobId)) {
+            throw new RuntimeException("You have already applied for this job");
+        }
+        // Validate job exists
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new RuntimeException("Job not found with ID: " + jobId));
+        // Create job application
+        JobApplication application = new JobApplication();
+        application.setUser(user);
+        application.setJob(job);
+        application.setAppliedAt(Instant.now());
+        application.setStatus(ApplicationConstants.PENDING);
+        application.setCoverLetter(applyJobRequestDto.coverLetter());
+        JobApplication saved = jobApplicationRepository.save(application);
+        // Increment applications count
+        job.setApplicationsCount(job.getApplicationsCount() != null ? job.getApplicationsCount() + 1 : 1);
+        // jobRepository.save(job); - Optional
+        return mapToJobApplicationDto(saved);
+    }
+
+    @Transactional
+    @Override
+    public void withdrawApplication(String userEmail, Long jobId) {
+        // Validate if user exists
+        JobPortalUser user = userRepository.findJobPortalUserByEmail(userEmail)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + userEmail));
+        if (!jobApplicationRepository.existsByUserIdAndJobId(user.getId(), jobId)) {
+            throw new RuntimeException("You have not applied for this job");
+        }
+        jobApplicationRepository.deleteByUserIdAndJobId(user.getId(), jobId);
+        // Get the job to update the count
+        Job job = jobRepository.findById(jobId)
+                .orElseThrow(() -> new RuntimeException("Job not found with ID: " + jobId));
+
+        // Decrement applications count (ensure it doesn't go below 0)
+        if (job.getApplicationsCount() != null && job.getApplicationsCount() > 0) {
+            job.setApplicationsCount(job.getApplicationsCount() - 1);
+            // jobRepository.save(job); - Optional
+        }
     }
 
 }

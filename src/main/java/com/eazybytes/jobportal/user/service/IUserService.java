@@ -1,9 +1,8 @@
 package com.eazybytes.jobportal.user.service;
 
-import com.eazybytes.jobportal.dto.JobDto;
-import com.eazybytes.jobportal.dto.ProfileDto;
-import com.eazybytes.jobportal.dto.UserDto;
+import com.eazybytes.jobportal.dto.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.validation.Valid;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -50,4 +49,9 @@ public interface IUserService {
     void unsaveJob(String userEmail, Long jobId);
 
     List<JobDto> getSavedJobs(String userEmail);
+
+    JobApplicationDto applyForJob(String userEmail, @Valid ApplyJobRequestDto applyJobRequestDto);
+
+    @Transactional
+    void withdrawApplication(String userEmail, Long jobId);
 }

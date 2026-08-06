@@ -1,10 +1,10 @@
 package com.eazybytes.jobportal.user.controller;
 
-import com.eazybytes.jobportal.dto.JobDto;
-import com.eazybytes.jobportal.dto.ProfileDto;
-import com.eazybytes.jobportal.dto.UserDto;
+import com.eazybytes.jobportal.dto.*;
+import com.eazybytes.jobportal.entity.JobApplication;
 import com.eazybytes.jobportal.user.service.IUserService;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.h2.api.JavaObjectSerializer;
 import org.springframework.http.HttpHeaders;
@@ -118,5 +118,15 @@ public class UserController {
         String userEmail = authentication.getName();
         List<JobDto> savedJobDtos = userService.getSavedJobs(userEmail);
         return ResponseEntity.ok(savedJobDtos);
+    }
+
+    @PostMapping(value = "/job/application/jobseeker", version = "1.0")
+    public ResponseEntity<JobApplication> applyForJob(
+            @RequestBody @Valid ApplyJobRequestDto applyJobRequestDto, Authentication authentication
+            ){
+        String userEmail = authentication.getName();
+        JobApplicationDto application = userService.applyForJob(userEmail, applyJobRequestDto);
+
+        return ResponseEntity.status(HttpStatus.CREATED).body(application);
     }
 }

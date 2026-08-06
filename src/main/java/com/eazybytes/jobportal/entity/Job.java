@@ -19,7 +19,6 @@ import java.util.Set;
 @Entity
 @Table(name = "jobs")
 public class Job extends BaseEntity {
-
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     @Column(name = "id", nullable = false)
@@ -81,17 +80,18 @@ public class Job extends BaseEntity {
     @Column(name = "salary_period", nullable = false, length = 20)
     private String salaryPeriod;
 
-    // --- FIX: Replaced bare @Lob with explicit columnDefinition = "TEXT" ---
     @NotNull
-    @Column(name = "description", nullable = false, columnDefinition = "TEXT")
+    @Lob
+    @Column(name = "description", nullable = false)
     private String description;
 
-    @Column(name = "requirements", columnDefinition = "TEXT")
+    @Lob
+    @Column(name = "requirements")
     private String requirements;
 
-    @Column(name = "benefits", columnDefinition = "TEXT")
+    @Lob
+    @Column(name = "benefits")
     private String benefits;
-    // ----------------------------------------------------------------------
 
     @NotNull
     @ColumnDefault("CURRENT_TIMESTAMP")
@@ -125,5 +125,8 @@ public class Job extends BaseEntity {
 
     @ManyToMany(mappedBy = "savedJobs")
     private Set<JobPortalUser> savedByUsers = new LinkedHashSet<>();
+
+    @OneToMany(mappedBy = "job")
+    private Set<JobApplication> jobApplications = new LinkedHashSet<>();
 
 }
