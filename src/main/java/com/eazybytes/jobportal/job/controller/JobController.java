@@ -1,6 +1,8 @@
 package com.eazybytes.jobportal.job.controller;
 
+import com.eazybytes.jobportal.dto.JobApplicationDto;
 import com.eazybytes.jobportal.dto.JobDto;
+import com.eazybytes.jobportal.dto.UpdateJobApplicationDto;
 import com.eazybytes.jobportal.job.service.IJobService;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
@@ -56,4 +58,17 @@ public class JobController {
         return ResponseEntity.ok(updatedJob);
     }
 
+    @GetMapping("/applications/{jobId}/employer")
+    public ResponseEntity<List<JobApplicationDto>> getApplicationsByJobForEmployer(@PathVariable Long jobId){
+        List<JobApplicationDto> applications = jobService.getApplicationsByJobForEmployer(jobId);
+
+        return ResponseEntity.ok(applications);
+    }
+
+    @PatchMapping("/applications/employer")
+    public ResponseEntity<String> updateJobApplication(
+            @RequestBody @Valid UpdateJobApplicationDto updateJobApplicationDto){
+        boolean isUpdated = jobService.updateJobApplication(updateJobApplicationDto);
+            return ResponseEntity.ok("Application updated sucessfully");
+    }
 }
