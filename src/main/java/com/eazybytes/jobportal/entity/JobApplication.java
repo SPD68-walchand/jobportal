@@ -50,9 +50,8 @@ public class JobApplication extends BaseEntity {
     private Job job;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "applied_at", nullable = false)
-    private Instant appliedAt;
+    private Instant appliedAt = Instant.now();
 
     @Size(max = 50)
     @NotNull

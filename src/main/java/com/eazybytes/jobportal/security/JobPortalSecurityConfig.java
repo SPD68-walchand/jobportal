@@ -60,7 +60,7 @@ public class JobPortalSecurityConfig {
     @Bean
     SecurityFilterChain customSecurityFilterChain(HttpSecurity http) throws Exception {
         return http
-                .csrf(csrfConfig -> csrfConfig
+                .csrf(csrfConfig -> csrfConfig.ignoringRequestMatchers("/jobportal/actuator/**")
                         .csrfTokenRepository(CookieCsrfTokenRepository.withHttpOnlyFalse())
                         .csrfTokenRequestHandler(new CsrfTokenRequestAttributeHandler())
                 )
@@ -71,7 +71,7 @@ public class JobPortalSecurityConfig {
                     jobseekerPaths.forEach(path -> requests.requestMatchers(path).hasRole("JOB_SEEKER"));
                     securedPaths.forEach(path -> requests.requestMatchers(path).authenticated());
                     requests.anyRequest().denyAll();
-                })
+                 })
                 .addFilterBefore(new JwtTokenValidatorFilter(publicPaths),
                         BasicAuthenticationFilter.class)
                 .formLogin(flc -> flc.disable())
@@ -99,7 +99,7 @@ public class JobPortalSecurityConfig {
         config.setAllowedMethods(corsProperties.getAllowedMethods());
         config.setAllowedHeaders(corsProperties.getAllowedHeaders());
         config.setAllowCredentials(corsProperties.getAllowCredentials());
-        config.setMaxAge(corsProperties.getMaxAge());
+        config.setMaxAge(corsProperties.getMaxAge()  );
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", config);

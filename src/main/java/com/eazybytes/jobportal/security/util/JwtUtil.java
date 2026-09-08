@@ -31,10 +31,10 @@ public class JwtUtil {
     @Value("${jwt.issuer:Job Portal}")
     private String jwtIssuer;
 
-    @Value("${jwt.issuer:Job Portal}")
+    @Value("${jwt.subject:Job Portal JWT Token}")
     private String jwtSubject;
 
-    @Value("${jwt.issuer:Job Portal}")
+    @Value("${jwt.expiration.hours:24}")
     private int jwtExpirationHours;
 
     @Value("${jwt.prod.expiration.hours:1}")

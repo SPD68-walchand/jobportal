@@ -1,7 +1,11 @@
 package com.eazybytes.jobportal.exception;
 
 import com.eazybytes.jobportal.dto.ErrorResponseDto;
+import io.micrometer.tracing.Tracer;
+import io.micrometer.tracing.TraceContext;
 import jakarta.validation.ConstraintViolationException;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.validation.FieldError;
@@ -18,19 +22,46 @@ import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
 
+@Slf4j
 @RestControllerAdvice
+@RequiredArgsConstructor
 public class GlobalExceptionHandler {
+
+    private final Tracer tracer;
+
+    private String getTraceId() {
+        TraceContext context = tracer.currentTraceContext().context();
+        return context != null ? context.traceId() : "";
+    }
 
     @ExceptionHandler(Exception.class)
     public ResponseEntity<ErrorResponseDto> handleException(Exception exception, WebRequest webRequest) {
+        log.error("Unhandled exception, traceId={}", getTraceId(), exception);
+
         ErrorResponseDto errorResponseDto = new ErrorResponseDto(
-                webRequest.getDescription(false), HttpStatus.INTERNAL_SERVER_ERROR,
-                exception.getMessage(), LocalDateTime.now());
+                webRequest.getDescription(false),
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                exception.getMessage(),
+                LocalDateTime.now());
+
+        return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
+    }
+
+    @ExceptionHandler(NullPointerException.class)
+    public ResponseEntity<ErrorResponseDto> handleNullException(NullPointerException exception, WebRequest webRequest) {
+        log.error("NullPointerException, traceId={}", getTraceId(), exception);
+
+        ErrorResponseDto errorResponseDto = new ErrorResponseDto(
+                webRequest.getDescription(false),
+                HttpStatus.INTERNAL_SERVER_ERROR,
+                "A NullPointerException occurred due to: " + exception.getMessage(),
+                LocalDateTime.now());
+
         return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
     }
 
     @ExceptionHandler(MethodArgumentNotValidException.class)
-    public ResponseEntity<Map<String,String>> handleException(MethodArgumentNotValidException exception) {
+    public ResponseEntity<Map<String, String>> handleException(MethodArgumentNotValidException exception) {
         Map<String, String> errors = new HashMap<>();
         List<FieldError> fieldErrorList = exception.getBindingResult().getFieldErrors();
         fieldErrorList.forEach(error -> errors.put(error.getField(), error.getDefaultMessage()));
@@ -38,28 +69,25 @@ public class GlobalExceptionHandler {
     }
 
     @ExceptionHandler(HandlerMethodValidationException.class)
-    public ResponseEntity<Map<String,String>> handleException(HandlerMethodValidationException exception) {
+    public ResponseEntity<Map<String, String>> handleException(HandlerMethodValidationException exception) {
         Map<String, String> errors = new HashMap<>();
         List<ParameterValidationResult> results = exception.getParameterValidationResults();
         results.forEach(result -> {
             String paramName = result.getMethodParameter().getParameterName();
-
-            // Combine all messages into a single comma-separated string
             String combinedMessages = result.getResolvableErrors()
                     .stream()
-                    .map(error -> error.getDefaultMessage())  // extract each message
-                    .collect(Collectors.joining(", "));       // join messages
+                    .map(error -> error.getDefaultMessage())
+                    .collect(Collectors.joining(", "));
             errors.put(paramName, combinedMessages);
         });
         return ResponseEntity.badRequest().body(errors);
     }
 
-    @ExceptionHandler(NullPointerException.class)
-    public ResponseEntity<ErrorResponseDto> handleNullException(Exception exception, WebRequest webRequest) {
-        ErrorResponseDto errorResponseDto = new ErrorResponseDto(
-                webRequest.getDescription(false), HttpStatus.INTERNAL_SERVER_ERROR,
-                "A NullPointerException occurred due to : "+exception.getMessage(), LocalDateTime.now());
-        return new ResponseEntity<>(errorResponseDto, HttpStatus.INTERNAL_SERVER_ERROR);
+    @ExceptionHandler(ConstraintViolationException.class)
+    public ResponseEntity<Map<String, String>> handleException(ConstraintViolationException exception) {
+        Map<String, String> errors = new HashMap<>();
+        exception.getConstraintViolations().forEach(violation ->
+                errors.put(violation.getPropertyPath().toString(), violation.getMessage()));
+        return ResponseEntity.badRequest().body(errors);
     }
-
 }

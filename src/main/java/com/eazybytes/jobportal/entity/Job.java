@@ -80,23 +80,18 @@ public class Job extends BaseEntity {
     @Column(name = "salary_period", nullable = false, length = 20)
     private String salaryPeriod;
 
-    @NotNull
-    @Lob
-    @Column(name = "description", nullable = false)
+    @Column(name = "description", columnDefinition = "TEXT", nullable = false)
     private String description;
 
-    @Lob
-    @Column(name = "requirements")
+    @Column(name = "requirements", columnDefinition = "TEXT")
     private String requirements;
 
-    @Lob
-    @Column(name = "benefits")
+    @Column(name = "benefits", columnDefinition = "TEXT")
     private String benefits;
 
     @NotNull
-    @ColumnDefault("CURRENT_TIMESTAMP")
     @Column(name = "posted_date", nullable = false)
-    private Instant postedDate;
+    private Instant postedDate = Instant.now();
 
     @Column(name = "application_deadline")
     private Instant applicationDeadline;
